@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Reporting</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <h1>AI Reporting</h1>
+
+    <label for="prompt">Report type</label>
+    <select id="prompt"></select>
+
+    <label for="data">Your data</label>
+    <textarea id="data" placeholder="Paste your data here"></textarea>
+
+    <button id="go">Generate report</button>
+    <div id="message"></div>
+    <pre id="output" hidden></pre>
+  </main>
+
+  <script>
+    const select = document.getElementById("prompt");
+    const data = document.getElementById("data");
+    const go = document.getElementById("go");
+    const message = document.getElementById("message");
+    const output = document.getElementById("output");
+
+    fetch("/api/prompts")
+      .then(r => r.json())
+      .then(list => {
+        select.innerHTML = list.map(n => `<option>${n}</option>`).join("");
+        if (!list.length) message.textContent = "No prompt files found in the prompts folder.";
+      });
+
+    go.addEventListener("click", async () => {
+      message.textContent = "";
+      output.hidden = true;
+      go.disabled = true;
+      go.textContent = "Working...";
+      try {
+        const res = await fetch("/api/report", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt: select.value, data: data.value })
+        });
+        const body = await res.json();
+        if (!res.ok) throw new Error(body.error);
+        output.textContent = body.report;
+        output.hidden = false;
+      } catch (e) {
+        message.textContent = e.message;
+      } finally {
+        go.disabled = false;
+        go.textContent = "Generate report";
+      }
+    });
+  </script>
+</body>
+</html>
